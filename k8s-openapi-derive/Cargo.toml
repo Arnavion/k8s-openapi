@@ -21,7 +21,7 @@ include = [
 k8s-openapi-codegen-common = { version = "=0.29.0", path = "../k8s-openapi-codegen-common" }
 proc-macro2 = { version = "1", default-features = false, features = ["proc-macro"] }
 quote = { version = "1", default-features = false }
-syn = { version = "2", default-features = false, features = [
+syn = { version = "3", default-features = false, features = [
     "derive", # minimal feature for writing custom derives
     "parsing", # for syn::parse2, syn::Attribute::parse_args_with, syn::Path::is_ident
     "printing", # for syn types: quote::ToTokens
