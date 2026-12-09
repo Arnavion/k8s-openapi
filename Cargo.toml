@@ -28,7 +28,7 @@ include = [
 links = "k8s-openapi-0.29.0"
 
 [dependencies]
-base64 = { version = "0.22", default-features = false, features = [
+base64 = { version = "0.23", default-features = false, features = [
     "alloc", # for base64::Engine::decode and base64::Engine::encode
 ] }
 jiff = { version = "1", default-features = false, features = [
