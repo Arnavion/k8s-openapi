@@ -42,7 +42,7 @@ async fn create() {
             name: Some("k8s-openapi-tests-create-job".to_string()),
             ..Default::default()
         },
-        spec: Some(job_spec),
+        spec: job_spec,
         ..Default::default()
     };
 
@@ -54,7 +54,7 @@ async fn create() {
 
     let job_image =
         job
-        .spec.expect("couldn't get job spec")
+        .spec
         .template
         .spec.expect("couldn't get job spec template spec")
         .containers.into_iter().next().expect("couldn't get job container spec")

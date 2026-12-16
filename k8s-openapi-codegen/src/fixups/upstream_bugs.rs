@@ -84,11 +84,10 @@ pub(crate) fn connect_options_gvk(spec: &mut crate::swagger20::Spec) -> Result<(
     }
 }
 
-// The spec says that this property is an array, but it can be null.
-//
-// Override it to be optional to achieve the same effect.
 pub(crate) mod optional_properties {
-    // `Event::eventTime`
+    // The spec says that this property is an array, but it can be null.
+    //
+    // Override it to be optional to achieve the same effect.
     pub(crate) fn eventsv1_event(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
         let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.events.v1.Event".to_owned());
         if
@@ -104,22 +103,247 @@ pub(crate) mod optional_properties {
         Err("never applied events.k8s.io/v1.Event optional properties override".into())
     }
 
-    // `NetworkPolicySpec::podSelector`
-    //
-    // Ref: https://github.com/kubernetes/kubernetes/pull/131354
-    pub(crate) fn networkingv1_networkpolicyspec(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
-        let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.networking.v1.NetworkPolicySpec".to_owned());
-        if
-            let Some(definition) = spec.definitions.get_mut(&definition_path) &&
-            let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
-            let Some(property) = properties.get_mut("podSelector") &&
-            property.1
-        {
-            property.1 = false;
-            return Ok(());
+    pub(crate) mod spec {
+        pub(crate) fn apiserverinternal_storage_version(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.apiserverinternal.v1alpha1.StorageVersion".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied StorageVersion optional properties override".into())
         }
 
-        Err("never applied networking.k8s.io/v1.NetworkPolicySpec optional properties override".into())
+        pub(crate) fn authentication_token_request(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.authentication.v1.TokenRequest".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied TokenRequest optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1beta1_device_class(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1beta1.DeviceClass".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1beta1.DeviceClass optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1beta1_resource_claim(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1beta1.ResourceClaim".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1beta1.ResourceClaim optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1beta1_resource_claim_template(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1beta1.ResourceClaimTemplate".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1beta1.ResourceClaimTemplate optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1beta1_resource_claim_template_spec(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1beta1.ResourceClaimTemplateSpec".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1beta1.ResourceClaimTemplateSpec optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1beta2_device_class(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1beta2.DeviceClass".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1beta2.DeviceClass optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1beta2_resource_claim(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1beta2.ResourceClaim".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1beta2.ResourceClaim optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1beta2_resource_claim_template(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1beta2.ResourceClaimTemplate".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1beta2.ResourceClaimTemplate optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1beta2_resource_claim_template_spec(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1beta2.ResourceClaimTemplateSpec".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1beta2.ResourceClaimTemplateSpec optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1_device_class(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1.DeviceClass".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1.DeviceClass optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1_resource_claim(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1.ResourceClaim".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1.ResourceClaim optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1_resource_claim_template(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1.ResourceClaimTemplate".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1.ResourceClaimTemplate optional properties override".into())
+        }
+
+        pub(crate) fn resourcev1_resource_claim_template_spec(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.resource.v1.ResourceClaimTemplateSpec".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied v1.ResourceClaimTemplateSpec optional properties override".into())
+        }
+
+        pub(crate) fn storage_csi_driver(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.storage.v1.CSIDriver".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied CSIDriver optional properties override".into())
+        }
+
+        pub(crate) fn storage_csi_node(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.storage.v1.CSINode".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                property.1
+            {
+                property.1 = false;
+                return Ok(());
+            }
+
+            Err("never applied CSINode optional properties override".into())
+        }
+
     }
 }
 
@@ -269,5 +493,307 @@ pub(crate) mod required_properties {
         }
 
         Err("never applied SecretProjection required properties override".into())
+    }
+
+    pub(crate) mod spec {
+        pub(crate) fn admissionregistration_validating_admission_policy_binding(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.admissionregistration.v1.ValidatingAdmissionPolicyBinding".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied ValidatingAdmissionPolicyBinding required properties override".into())
+        }
+
+        pub(crate) fn apps_daemon_set(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.apps.v1.DaemonSet".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied DaemonSet required properties override".into())
+        }
+
+        pub(crate) fn apps_deployment(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.apps.v1.Deployment".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied Deployment required properties override".into())
+        }
+
+        pub(crate) fn apps_replica_set(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.apps.v1.ReplicaSet".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied ReplicaSet required properties override".into())
+        }
+
+        pub(crate) fn apps_stateful_set(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.apps.v1.StatefulSet".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied StatefulSet required properties override".into())
+        }
+
+        pub(crate) fn autoscalingv1_horizontal_pod_autoscaler(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.autoscaling.v1.HorizontalPodAutoscaler".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v1.HorizontalPodAutoscaler required properties override".into())
+        }
+
+        pub(crate) fn autoscalingv2_horizontal_pod_autoscaler(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.autoscaling.v2.HorizontalPodAutoscaler".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v2.HorizontalPodAutoscaler required properties override".into())
+        }
+
+        pub(crate) fn batch_cron_job(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.batch.v1.CronJob".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied CronJob required properties override".into())
+        }
+
+        pub(crate) fn batch_job(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.batch.v1.Job".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied Job required properties override".into())
+        }
+
+        pub(crate) fn batch_job_template_spec(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.batch.v1.JobTemplateSpec".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied JobTemplateSpec required properties override".into())
+        }
+
+        pub(crate) fn coordinationv1alpha2_lease_candidate(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.coordination.v1alpha2.LeaseCandidate".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v1alpha2.LeaseCandidate required properties override".into())
+        }
+
+        pub(crate) fn coordinationv1beta1_lease_candidate(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.coordination.v1beta1.LeaseCandidate".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v1beta1.LeaseCandidate required properties override".into())
+        }
+
+        pub(crate) fn flowcontrol_flow_schema(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.flowcontrol.v1.FlowSchema".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied FlowSchema required properties override".into())
+        }
+
+        pub(crate) fn flowcontrol_priority_level_configuration(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.flowcontrol.v1.PriorityLevelConfiguration".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied PriorityLevelConfiguration required properties override".into())
+        }
+
+        pub(crate) fn networkingv1beta1_ip_address(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.networking.v1beta1.IPAddress".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v1beta1.IPAddress required properties override".into())
+        }
+
+        pub(crate) fn networkingv1_ip_address(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.networking.v1.IPAddress".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v1.IPAddress required properties override".into())
+        }
+
+        pub(crate) fn networkingv1_ingress_class(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.networking.v1.IngressClass".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied IngressClass required properties override".into())
+        }
+
+        pub(crate) fn storagemigrationv1alpha1_storage_version_migration(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.storagemigration.v1alpha1.StorageVersionMigration".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v1alpha1.StorageVersionMigration required properties override".into())
+        }
+
+        pub(crate) fn storagemigrationv1beta1_storage_version_migration(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.storagemigration.v1beta1.StorageVersionMigration".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v1beta1.StorageVersionMigration required properties override".into())
+        }
+
+        pub(crate) fn storagemigrationv1_storage_version_migration(spec: &mut crate::swagger20::Spec) -> Result<(), crate::Error> {
+            let definition_path = crate::swagger20::DefinitionPath("io.k8s.api.storagemigration.v1.StorageVersionMigration".to_owned());
+            if
+                let Some(definition) = spec.definitions.get_mut(&definition_path) &&
+                let crate::swagger20::SchemaKind::Properties(properties) = &mut definition.kind &&
+                let Some(property) = properties.get_mut("spec") &&
+                !property.1
+            {
+                property.1 = true;
+                return Ok(());
+            }
+
+            Err("never applied v1.StorageVersionMigration required properties override".into())
+        }
     }
 }

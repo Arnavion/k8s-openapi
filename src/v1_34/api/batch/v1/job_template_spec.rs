@@ -7,7 +7,7 @@ pub struct JobTemplateSpec {
     pub metadata: Option<crate::apimachinery::pkg::apis::meta::v1::ObjectMeta>,
 
     /// Specification of the desired behavior of the job. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status
-    pub spec: Option<crate::api::batch::v1::JobSpec>,
+    pub spec: crate::api::batch::v1::JobSpec,
 }
 
 impl crate::DeepMerge for JobTemplateSpec {
@@ -73,7 +73,7 @@ impl<'de> crate::serde::Deserialize<'de> for JobTemplateSpec {
 
                 Ok(JobTemplateSpec {
                     metadata: value_metadata,
-                    spec: value_spec,
+                    spec: value_spec.unwrap_or_default(),
                 })
             }
         }
@@ -93,15 +93,13 @@ impl crate::serde::Serialize for JobTemplateSpec {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             "JobTemplateSpec",
-            self.metadata.as_ref().map_or(0, |_| 1) +
-            self.spec.as_ref().map_or(0, |_| 1),
+            1 +
+            self.metadata.as_ref().map_or(0, |_| 1),
         )?;
         if let Some(value) = &self.metadata {
             crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", value)?;
         }
-        if let Some(value) = &self.spec {
-            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
-        }
+        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
         crate::serde::ser::SerializeStruct::end(state)
     }
 }
@@ -128,6 +126,9 @@ impl crate::schemars::JsonSchema for JobTemplateSpec {
                     schema_obj
                 }),
             },
+            "required": [
+                "spec",
+            ],
         })
     }
 }

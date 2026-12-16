@@ -3,8 +3,8 @@
 fn main() {
     // Assert that the DEP_K8S_OPENAPI_*_VERSION is set by the k8s-openapi crate's build script correctly.
 
-    const MIN: usize = 33;
-    const MAX: usize = 37;
+    const MIN: usize = 34;
+    const MAX: usize = 38;
 
     let enabled_version = {
         let mut enabled_versions = (MIN..=MAX).filter(|v| std::env::var(format!("CARGO_FEATURE_TEST_V1_{v}")).is_ok());
@@ -27,9 +27,4 @@ fn main() {
         .parse().expect("DEP_K8S_OPENAPI_*_VERSION is malformed");
 
     assert_eq!(actual_k8s_openapi_version, expected_k8s_openapi_version);
-
-    println!("cargo::rustc-check-cfg=cfg(k8s_apps_spec_required)");
-    if actual_k8s_openapi_version >= 0x00_01_25_00 {
-        println!("cargo::rustc-cfg=k8s_apps_spec_required");
-    }
 }

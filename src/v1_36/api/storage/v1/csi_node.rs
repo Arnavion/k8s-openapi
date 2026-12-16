@@ -7,7 +7,7 @@ pub struct CSINode {
     pub metadata: crate::apimachinery::pkg::apis::meta::v1::ObjectMeta,
 
     /// spec is the specification of CSINode
-    pub spec: crate::api::storage::v1::CSINodeSpec,
+    pub spec: Option<crate::api::storage::v1::CSINodeSpec>,
 }
 
 impl crate::Resource for CSINode {
@@ -114,7 +114,7 @@ impl<'de> crate::serde::Deserialize<'de> for CSINode {
 
                 Ok(CSINode {
                     metadata: value_metadata.unwrap_or_default(),
-                    spec: value_spec.unwrap_or_default(),
+                    spec: value_spec,
                 })
             }
         }
@@ -136,12 +136,15 @@ impl crate::serde::Serialize for CSINode {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             <Self as crate::Resource>::KIND,
-            4,
+            3 +
+            self.spec.as_ref().map_or(0, |_| 1),
         )?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "apiVersion", <Self as crate::Resource>::API_VERSION)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "kind", <Self as crate::Resource>::KIND)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", &self.metadata)?;
-        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
+        if let Some(value) = &self.spec {
+            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
+        }
         crate::serde::ser::SerializeStruct::end(state)
     }
 }
@@ -178,7 +181,6 @@ impl crate::schemars::JsonSchema for CSINode {
             },
             "required": [
                 "metadata",
-                "spec",
             ],
         })
     }

@@ -9,7 +9,7 @@ pub struct ResourceClaimTemplate {
     /// Describes the ResourceClaim that is to be generated.
     ///
     /// This field is immutable. A ResourceClaim will get created by the control plane for a Pod when needed and then not get updated anymore.
-    pub spec: crate::api::resource::v1::ResourceClaimTemplateSpec,
+    pub spec: Option<crate::api::resource::v1::ResourceClaimTemplateSpec>,
 }
 
 impl crate::Resource for ResourceClaimTemplate {
@@ -116,7 +116,7 @@ impl<'de> crate::serde::Deserialize<'de> for ResourceClaimTemplate {
 
                 Ok(ResourceClaimTemplate {
                     metadata: value_metadata.unwrap_or_default(),
-                    spec: value_spec.unwrap_or_default(),
+                    spec: value_spec,
                 })
             }
         }
@@ -138,12 +138,15 @@ impl crate::serde::Serialize for ResourceClaimTemplate {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             <Self as crate::Resource>::KIND,
-            4,
+            3 +
+            self.spec.as_ref().map_or(0, |_| 1),
         )?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "apiVersion", <Self as crate::Resource>::API_VERSION)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "kind", <Self as crate::Resource>::KIND)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", &self.metadata)?;
-        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
+        if let Some(value) = &self.spec {
+            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
+        }
         crate::serde::ser::SerializeStruct::end(state)
     }
 }
@@ -180,7 +183,6 @@ impl crate::schemars::JsonSchema for ResourceClaimTemplate {
             },
             "required": [
                 "metadata",
-                "spec",
             ],
         })
     }

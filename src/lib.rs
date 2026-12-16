@@ -19,11 +19,11 @@
 //!
 //! These docs have been generated with the `
 
-#![cfg_attr(k8s_openapi_enabled_version="1.33", doc = "v1_33")]
 #![cfg_attr(k8s_openapi_enabled_version="1.34", doc = "v1_34")]
 #![cfg_attr(k8s_openapi_enabled_version="1.35", doc = "v1_35")]
 #![cfg_attr(k8s_openapi_enabled_version="1.36", doc = "v1_36")]
 #![cfg_attr(k8s_openapi_enabled_version="1.37", doc = "v1_37")]
+#![cfg_attr(k8s_openapi_enabled_version="1.38", doc = "v1_38")]
 
 //! ` feature enabled. To see docs for one of the other supported versions, please generate the docs locally with `cargo doc --features 'v1_<>'`
 //!
@@ -112,10 +112,10 @@
 //!
 //! For example:
 //!
-//! 1. Your crate creates a `PodSpec` and wants to set the `hostname_override` field. This field is only available in Kubernetes 1.34+,
+//! 1. Your crate creates a `PodSpec` and wants to set the `pod_network` field. This field is only available in Kubernetes 1.38+,
 //!    so you want your crate to fail to compile if a lower feature was enabled.
 //!
-//! 1. Your crate creates a `PodSpec` and wants to set the `hostname_override` field, but it's okay to not set it when compiling for older versions.
+//! 1. Your crate creates a `PodSpec` and wants to set the `pod_network` field, but it's okay to not set it when compiling for older versions.
 //!
 //! There are two ways for your crate to determine which feature of `k8s-openapi` is enabled:
 //!
@@ -124,15 +124,15 @@
 //!    With these macros, the two cases above would be solved like this:
 //!
 //!    - ```rust,ignore
-//!      // The compile_error!() is only emitted if 1.33 or lower is selected.
-//!      k8s_openapi::k8s_if_le_1_33! {
-//!          compile_error!("This crate requires the v1_34 (or higher) feature to be enabled on the k8s-openapi crate.");
+//!      // The compile_error!() is only emitted if 1.37 or lower is selected.
+//!      k8s_openapi::k8s_if_le_1_37! {
+//!          compile_error!("This crate requires the v1_38 (or higher) feature to be enabled on the k8s-openapi crate.");
 //!      }
 //!
 //!      ...
 //!
 //!      let pod_spec = k8s_openapi::api::core::v1::PodSpec {
-//!          hostname_override: ...,
+//!          pod_network: ...,
 //!          ...
 //!      };
 //!      ```
@@ -142,8 +142,8 @@
 //!          ...
 //!      };
 //!
-//!      k8s_openapi::k8s_if_ge_1_34! {
-//!          pod_spec.hostname_override = ...;
+//!      k8s_openapi::k8s_if_ge_1_38! {
+//!          pod_spec.pod_network = ...;
 //!      }
 //!      ```
 //!
@@ -173,12 +173,12 @@
 //!        // - MM is the major version.
 //!        // - NN is the minor version.
 //!        //
-//!        // Thus, if the v1_34 feature was enabled, k8s_openapi_version would be 0x00_01_22_00
+//!        // Thus, if the v1_38 feature was enabled, k8s_openapi_version would be 0x00_01_26_00
 //!
 //!        // The build script can now do arbitrary things with the information.
 //!        // For example, it could define custom cfgs:
-//!        if k8s_openapi_version >= 0x00_01_22_00 {
-//!            println!("cargo::rustc-cfg=k8s_pod_spec_supports_hostname_override");
+//!        if k8s_openapi_version >= 0x00_01_26_00 {
+//!            println!("cargo::rustc-cfg=k8s_pod_spec_supports_pod_network");
 //!        }
 //!
 //!        // ... or emit new source code files under OUT_DIR, or anything else a build script can do.
@@ -188,22 +188,22 @@
 //!    With this cfg, the two cases above would be solved like this:
 //!
 //!    - ```rust,ignore
-//!      // The compile_error!() is only emitted if 1.33 or lower is selected.
-//!      #[cfg(not(k8s_pod_spec_supports_hostname_override))]
-//!      compile_error!("This crate requires the v1_34 (or higher) feature to be enabled on the k8s-openapi crate.");
+//!      // The compile_error!() is only emitted if 1.37 or lower is selected.
+//!      #[cfg(not(k8s_pod_spec_supports_pod_network))]
+//!      compile_error!("This crate requires the v1_38 (or higher) feature to be enabled on the k8s-openapi crate.");
 //!
 //!      ...
 //!
 //!      let pod_spec = k8s_openapi::api::core::v1::PodSpec {
-//!          hostname_override: ...,
+//!          pod_network: ...,
 //!          ...
 //!      };
 //!      ```
 //!
 //!    - ```rust,ignore
 //!      let pod_spec = k8s_openapi::api::core::v1::PodSpec {
-//!          #[cfg(not(k8s_pod_spec_supports_hostname_override))]
-//!          hostname_override: ...,
+//!          #[cfg(k8s_pod_spec_supports_pod_network)]
+//!          pod_network: ...,
 //!          ...
 //!      };
 //!      ```
@@ -254,9 +254,6 @@ pub use _resource::{
     api_version, group, kind, version,
 };
 
-#[cfg(k8s_openapi_enabled_version="1.33")] mod v1_33;
-#[cfg(k8s_openapi_enabled_version="1.33")] pub use self::v1_33::*;
-
 #[cfg(k8s_openapi_enabled_version="1.34")] mod v1_34;
 #[cfg(k8s_openapi_enabled_version="1.34")] pub use self::v1_34::*;
 
@@ -268,5 +265,8 @@ pub use _resource::{
 
 #[cfg(k8s_openapi_enabled_version="1.37")] mod v1_37;
 #[cfg(k8s_openapi_enabled_version="1.37")] pub use self::v1_37::*;
+
+#[cfg(k8s_openapi_enabled_version="1.38")] mod v1_38;
+#[cfg(k8s_openapi_enabled_version="1.38")] pub use self::v1_38::*;
 
 include!(concat!(env!("OUT_DIR"), "/conditional_compilation_macros.rs"));

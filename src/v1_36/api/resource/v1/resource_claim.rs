@@ -7,7 +7,7 @@ pub struct ResourceClaim {
     pub metadata: crate::apimachinery::pkg::apis::meta::v1::ObjectMeta,
 
     /// Spec describes what is being requested and how to configure it. The spec is immutable.
-    pub spec: crate::api::resource::v1::ResourceClaimSpec,
+    pub spec: Option<crate::api::resource::v1::ResourceClaimSpec>,
 
     /// Status describes whether the claim is ready to use and what has been allocated.
     pub status: Option<crate::api::resource::v1::ResourceClaimStatus>,
@@ -122,7 +122,7 @@ impl<'de> crate::serde::Deserialize<'de> for ResourceClaim {
 
                 Ok(ResourceClaim {
                     metadata: value_metadata.unwrap_or_default(),
-                    spec: value_spec.unwrap_or_default(),
+                    spec: value_spec,
                     status: value_status,
                 })
             }
@@ -146,13 +146,16 @@ impl crate::serde::Serialize for ResourceClaim {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             <Self as crate::Resource>::KIND,
-            4 +
+            3 +
+            self.spec.as_ref().map_or(0, |_| 1) +
             self.status.as_ref().map_or(0, |_| 1),
         )?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "apiVersion", <Self as crate::Resource>::API_VERSION)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "kind", <Self as crate::Resource>::KIND)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", &self.metadata)?;
-        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
+        if let Some(value) = &self.spec {
+            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
+        }
         if let Some(value) = &self.status {
             crate::serde::ser::SerializeStruct::serialize_field(&mut state, "status", value)?;
         }
@@ -197,7 +200,6 @@ impl crate::schemars::JsonSchema for ResourceClaim {
             },
             "required": [
                 "metadata",
-                "spec",
             ],
         })
     }

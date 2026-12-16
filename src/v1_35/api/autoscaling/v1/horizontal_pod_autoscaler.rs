@@ -7,7 +7,7 @@ pub struct HorizontalPodAutoscaler {
     pub metadata: crate::apimachinery::pkg::apis::meta::v1::ObjectMeta,
 
     /// spec defines the behaviour of autoscaler. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status.
-    pub spec: Option<crate::api::autoscaling::v1::HorizontalPodAutoscalerSpec>,
+    pub spec: crate::api::autoscaling::v1::HorizontalPodAutoscalerSpec,
 
     /// status is the current information about the autoscaler.
     pub status: Option<crate::api::autoscaling::v1::HorizontalPodAutoscalerStatus>,
@@ -122,7 +122,7 @@ impl<'de> crate::serde::Deserialize<'de> for HorizontalPodAutoscaler {
 
                 Ok(HorizontalPodAutoscaler {
                     metadata: value_metadata.unwrap_or_default(),
-                    spec: value_spec,
+                    spec: value_spec.unwrap_or_default(),
                     status: value_status,
                 })
             }
@@ -146,16 +146,13 @@ impl crate::serde::Serialize for HorizontalPodAutoscaler {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             <Self as crate::Resource>::KIND,
-            3 +
-            self.spec.as_ref().map_or(0, |_| 1) +
+            4 +
             self.status.as_ref().map_or(0, |_| 1),
         )?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "apiVersion", <Self as crate::Resource>::API_VERSION)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "kind", <Self as crate::Resource>::KIND)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", &self.metadata)?;
-        if let Some(value) = &self.spec {
-            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
-        }
+        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
         if let Some(value) = &self.status {
             crate::serde::ser::SerializeStruct::serialize_field(&mut state, "status", value)?;
         }
@@ -200,6 +197,7 @@ impl crate::schemars::JsonSchema for HorizontalPodAutoscaler {
             },
             "required": [
                 "metadata",
+                "spec",
             ],
         })
     }

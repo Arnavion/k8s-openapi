@@ -7,7 +7,7 @@ pub struct IPAddress {
     pub metadata: crate::apimachinery::pkg::apis::meta::v1::ObjectMeta,
 
     /// spec is the desired state of the IPAddress. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status
-    pub spec: Option<crate::api::networking::v1::IPAddressSpec>,
+    pub spec: crate::api::networking::v1::IPAddressSpec,
 }
 
 impl crate::Resource for IPAddress {
@@ -114,7 +114,7 @@ impl<'de> crate::serde::Deserialize<'de> for IPAddress {
 
                 Ok(IPAddress {
                     metadata: value_metadata.unwrap_or_default(),
-                    spec: value_spec,
+                    spec: value_spec.unwrap_or_default(),
                 })
             }
         }
@@ -136,15 +136,12 @@ impl crate::serde::Serialize for IPAddress {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             <Self as crate::Resource>::KIND,
-            3 +
-            self.spec.as_ref().map_or(0, |_| 1),
+            4,
         )?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "apiVersion", <Self as crate::Resource>::API_VERSION)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "kind", <Self as crate::Resource>::KIND)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", &self.metadata)?;
-        if let Some(value) = &self.spec {
-            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
-        }
+        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
         crate::serde::ser::SerializeStruct::end(state)
     }
 }
@@ -181,6 +178,7 @@ impl crate::schemars::JsonSchema for IPAddress {
             },
             "required": [
                 "metadata",
+                "spec",
             ],
         })
     }

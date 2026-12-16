@@ -7,7 +7,7 @@ pub struct StorageVersion {
     pub metadata: crate::apimachinery::pkg::apis::meta::v1::ObjectMeta,
 
     /// Spec is an empty spec. It is here to comply with Kubernetes API style.
-    pub spec: crate::api::apiserverinternal::v1alpha1::StorageVersionSpec,
+    pub spec: Option<crate::api::apiserverinternal::v1alpha1::StorageVersionSpec>,
 
     /// API server instances report the version they can decode and the version they encode objects to when persisting objects in the backend.
     pub status: crate::api::apiserverinternal::v1alpha1::StorageVersionStatus,
@@ -122,7 +122,7 @@ impl<'de> crate::serde::Deserialize<'de> for StorageVersion {
 
                 Ok(StorageVersion {
                     metadata: value_metadata.unwrap_or_default(),
-                    spec: value_spec.unwrap_or_default(),
+                    spec: value_spec,
                     status: value_status.unwrap_or_default(),
                 })
             }
@@ -146,12 +146,15 @@ impl crate::serde::Serialize for StorageVersion {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             <Self as crate::Resource>::KIND,
-            5,
+            4 +
+            self.spec.as_ref().map_or(0, |_| 1),
         )?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "apiVersion", <Self as crate::Resource>::API_VERSION)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "kind", <Self as crate::Resource>::KIND)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", &self.metadata)?;
-        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
+        if let Some(value) = &self.spec {
+            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
+        }
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "status", &self.status)?;
         crate::serde::ser::SerializeStruct::end(state)
     }
@@ -194,7 +197,6 @@ impl crate::schemars::JsonSchema for StorageVersion {
             },
             "required": [
                 "metadata",
-                "spec",
                 "status",
             ],
         })

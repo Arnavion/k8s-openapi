@@ -20,8 +20,6 @@ async fn list() {
         .expect("couldn't find dns deployment");
 
     let dns_deployment_spec = dns_deployment.spec;
-    #[cfg(not(k8s_apps_spec_required))]
-    let dns_deployment_spec = dns_deployment_spec.expect("couldn't get dns deployment spec");
 
     let mut dns_deployment_spec_selector_match_labels =
         dns_deployment_spec

@@ -7,7 +7,7 @@ pub struct FlowSchema {
     pub metadata: crate::apimachinery::pkg::apis::meta::v1::ObjectMeta,
 
     /// `spec` is the specification of the desired behavior of a FlowSchema. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status
-    pub spec: Option<crate::api::flowcontrol::v1::FlowSchemaSpec>,
+    pub spec: crate::api::flowcontrol::v1::FlowSchemaSpec,
 
     /// `status` is the current status of a FlowSchema. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status
     pub status: Option<crate::api::flowcontrol::v1::FlowSchemaStatus>,
@@ -122,7 +122,7 @@ impl<'de> crate::serde::Deserialize<'de> for FlowSchema {
 
                 Ok(FlowSchema {
                     metadata: value_metadata.unwrap_or_default(),
-                    spec: value_spec,
+                    spec: value_spec.unwrap_or_default(),
                     status: value_status,
                 })
             }
@@ -146,16 +146,13 @@ impl crate::serde::Serialize for FlowSchema {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             <Self as crate::Resource>::KIND,
-            3 +
-            self.spec.as_ref().map_or(0, |_| 1) +
+            4 +
             self.status.as_ref().map_or(0, |_| 1),
         )?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "apiVersion", <Self as crate::Resource>::API_VERSION)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "kind", <Self as crate::Resource>::KIND)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", &self.metadata)?;
-        if let Some(value) = &self.spec {
-            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
-        }
+        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
         if let Some(value) = &self.status {
             crate::serde::ser::SerializeStruct::serialize_field(&mut state, "status", value)?;
         }
@@ -200,6 +197,7 @@ impl crate::schemars::JsonSchema for FlowSchema {
             },
             "required": [
                 "metadata",
+                "spec",
             ],
         })
     }

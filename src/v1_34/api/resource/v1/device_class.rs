@@ -13,7 +13,7 @@ pub struct DeviceClass {
     /// This is mutable. Consumers have to be prepared for classes changing at any time, either because they get updated or replaced. Claim allocations are done once based on whatever was set in classes at the time of allocation.
     ///
     /// Changing the spec automatically increments the metadata.generation number.
-    pub spec: crate::api::resource::v1::DeviceClassSpec,
+    pub spec: Option<crate::api::resource::v1::DeviceClassSpec>,
 }
 
 impl crate::Resource for DeviceClass {
@@ -120,7 +120,7 @@ impl<'de> crate::serde::Deserialize<'de> for DeviceClass {
 
                 Ok(DeviceClass {
                     metadata: value_metadata.unwrap_or_default(),
-                    spec: value_spec.unwrap_or_default(),
+                    spec: value_spec,
                 })
             }
         }
@@ -142,12 +142,15 @@ impl crate::serde::Serialize for DeviceClass {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             <Self as crate::Resource>::KIND,
-            4,
+            3 +
+            self.spec.as_ref().map_or(0, |_| 1),
         )?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "apiVersion", <Self as crate::Resource>::API_VERSION)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "kind", <Self as crate::Resource>::KIND)?;
         crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", &self.metadata)?;
-        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
+        if let Some(value) = &self.spec {
+            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
+        }
         crate::serde::ser::SerializeStruct::end(state)
     }
 }
@@ -184,7 +187,6 @@ impl crate::schemars::JsonSchema for DeviceClass {
             },
             "required": [
                 "metadata",
-                "spec",
             ],
         })
     }

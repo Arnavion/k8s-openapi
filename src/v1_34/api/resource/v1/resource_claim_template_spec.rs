@@ -7,7 +7,7 @@ pub struct ResourceClaimTemplateSpec {
     pub metadata: Option<crate::apimachinery::pkg::apis::meta::v1::ObjectMeta>,
 
     /// Spec for the ResourceClaim. The entire content is copied unchanged into the ResourceClaim that gets created from this template. The same fields as in a ResourceClaim are also valid here.
-    pub spec: crate::api::resource::v1::ResourceClaimSpec,
+    pub spec: Option<crate::api::resource::v1::ResourceClaimSpec>,
 }
 
 impl crate::DeepMerge for ResourceClaimTemplateSpec {
@@ -73,7 +73,7 @@ impl<'de> crate::serde::Deserialize<'de> for ResourceClaimTemplateSpec {
 
                 Ok(ResourceClaimTemplateSpec {
                     metadata: value_metadata,
-                    spec: value_spec.unwrap_or_default(),
+                    spec: value_spec,
                 })
             }
         }
@@ -93,13 +93,15 @@ impl crate::serde::Serialize for ResourceClaimTemplateSpec {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: crate::serde::Serializer {
         let mut state = serializer.serialize_struct(
             "ResourceClaimTemplateSpec",
-            1 +
-            self.metadata.as_ref().map_or(0, |_| 1),
+            self.metadata.as_ref().map_or(0, |_| 1) +
+            self.spec.as_ref().map_or(0, |_| 1),
         )?;
         if let Some(value) = &self.metadata {
             crate::serde::ser::SerializeStruct::serialize_field(&mut state, "metadata", value)?;
         }
-        crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", &self.spec)?;
+        if let Some(value) = &self.spec {
+            crate::serde::ser::SerializeStruct::serialize_field(&mut state, "spec", value)?;
+        }
         crate::serde::ser::SerializeStruct::end(state)
     }
 }
@@ -126,9 +128,6 @@ impl crate::schemars::JsonSchema for ResourceClaimTemplateSpec {
                     schema_obj
                 }),
             },
-            "required": [
-                "spec",
-            ],
         })
     }
 }
