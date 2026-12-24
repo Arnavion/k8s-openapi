@@ -9,6 +9,7 @@ include = [
     "build.rs",
     "Cargo.toml",
     "src/**/*",
+    "tests/**/*",
 ]
 
 [dependencies]

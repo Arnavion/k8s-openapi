@@ -21,6 +21,7 @@ RUST_BACKTRACE=full ./test.sh "$K8S_OPENAPI_ENABLED_VERSION" run-tests
 echo "### k8s-openapi:${K8S_OPENAPI_ENABLED_VERSION}:tests:zeroize ###"
 pushd k8s-openapi-tests
 RUST_BACKTRACE=full cargo test --features "test_v${K8S_OPENAPI_ENABLED_VERSION//./_},zeroize"
+RUST_BACKTRACE=full cargo test --release --test zeroize --features "test_v${K8S_OPENAPI_ENABLED_VERSION//./_},zeroize"
 popd
 
 echo '### k8s-openapi-tests:clippy ###'
