@@ -254,6 +254,12 @@ pub use _resource::{
     api_version, group, kind, version,
 };
 
+#[cfg(feature = "zeroize")]
+#[path = "watch_buffer.rs"]
+mod _watch_buffer;
+#[cfg(feature = "zeroize")]
+pub(crate) use _watch_buffer::WatchBuffer;
+
 #[cfg(k8s_openapi_enabled_version="1.34")] mod v1_34;
 #[cfg(k8s_openapi_enabled_version="1.34")] pub use self::v1_34::*;
 

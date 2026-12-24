@@ -11,9 +11,20 @@ pub struct TokenRequestStatus {
 }
 
 impl crate::DeepMerge for TokenRequestStatus {
-    fn merge_from(&mut self, other: Self) {
-        crate::DeepMerge::merge_from(&mut self.expiration_timestamp, other.expiration_timestamp);
-        crate::DeepMerge::merge_from(&mut self.token, other.token);
+    fn merge_from(&mut self, mut other: Self) {
+        crate::DeepMerge::merge_from(&mut self.expiration_timestamp, core::mem::take(&mut other.expiration_timestamp));
+        #[cfg(feature = "zeroize")]
+        if other.token.is_some() {
+            zeroize::Zeroize::zeroize(&mut self.token);
+        }
+        crate::DeepMerge::merge_from(&mut self.token, core::mem::take(&mut other.token));
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl Drop for TokenRequestStatus {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.token);
     }
 }
 
@@ -61,7 +72,10 @@ impl<'de> crate::serde::Deserialize<'de> for TokenRequestStatus {
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error> where A: crate::serde::de::MapAccess<'de> {
                 let mut value_expiration_timestamp: Option<crate::apimachinery::pkg::apis::meta::v1::Time> = None;
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_token: Option<std::string::String> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_token: Option<zeroize::Zeroizing<std::string::String>> = None;
 
                 while let Some(key) = crate::serde::de::MapAccess::next_key::<Field>(&mut map)? {
                     match key {
@@ -73,7 +87,10 @@ impl<'de> crate::serde::Deserialize<'de> for TokenRequestStatus {
 
                 Ok(TokenRequestStatus {
                     expiration_timestamp: value_expiration_timestamp,
+                    #[cfg(not(feature = "zeroize"))]
                     token: value_token,
+                    #[cfg(feature = "zeroize")]
+                    token: value_token.map(|mut value| core::mem::take(&mut *value)),
                 })
             }
         }

@@ -486,6 +486,8 @@ fn deserialize_null_to_empty_vec<'de, D, T>(deserializer: D) -> Result<Vec<T>, D
 
 mod api_versions;
 
+mod byte_string;
+
 mod clientset;
 
 mod custom_resource_definition;
@@ -503,6 +505,8 @@ mod patch;
 mod pod;
 
 mod resource;
+
+mod secrets;
 
 mod special_idents;
 

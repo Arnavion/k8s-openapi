@@ -92,7 +92,10 @@ impl<'de, T> {local}serde::Deserialize<'de> for {type_name}<T> where T: {local}s
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error> where A: {local}serde::de::MapAccess<'de> {{
                 let mut value_type: Option<WatchEventType> = None;
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_object: Option<{local}serde_json::Value> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_object: Option<{local}WatchBuffer> = None;
 
                 while let Some(key) = {local}serde::de::MapAccess::next_key::<Field>(&mut map)? {{
                     match key {{
@@ -123,7 +126,11 @@ impl<'de, T> {local}serde::Deserialize<'de> for {type_name}<T> where T: {local}s
                         }}
                     }},
                     WatchEventType::Error => {{
-                        if value_object.as_object().is_some_and(|object| object.get("kind").is_some_and(|kind| kind == "Status")) {{
+                        #[cfg(not(feature = "zeroize"))]
+                        let is_status = value_object.as_object().is_some_and(|object| object.get("kind").is_some_and(|kind| kind == "Status"));
+                        #[cfg(feature = "zeroize")]
+                        let is_status = value_object.is_status();
+                        if is_status {{
                             {type_name}::ErrorStatus({local}serde::Deserialize::deserialize(value_object).map_err({local}serde::de::Error::custom)?)
                         }}
                         else {{

@@ -66,6 +66,8 @@ pub struct ObjectMeta {
 impl crate::DeepMerge for ObjectMeta {
     fn merge_from(&mut self, other: Self) {
         crate::merge_strategies::map::granular(&mut self.annotations, other.annotations, |current_item, other_item| {
+            #[cfg(feature = "zeroize")]
+            zeroize::Zeroize::zeroize(current_item);
             crate::DeepMerge::merge_from(current_item, other_item);
         });
         crate::DeepMerge::merge_from(&mut self.creation_timestamp, other.creation_timestamp);
@@ -91,6 +93,15 @@ impl crate::DeepMerge for ObjectMeta {
         crate::DeepMerge::merge_from(&mut self.resource_version, other.resource_version);
         crate::DeepMerge::merge_from(&mut self.self_link, other.self_link);
         crate::DeepMerge::merge_from(&mut self.uid, other.uid);
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl zeroize::Zeroize for ObjectMeta {
+    fn zeroize(&mut self) {
+        for value in self.annotations.iter_mut().flat_map(std::collections::BTreeMap::values_mut) {
+            zeroize::Zeroize::zeroize(value);
+        }
     }
 }
 
@@ -163,7 +174,10 @@ impl<'de> crate::serde::Deserialize<'de> for ObjectMeta {
             }
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error> where A: crate::serde::de::MapAccess<'de> {
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_annotations: Option<std::collections::BTreeMap<std::string::String, std::string::String>> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_annotations: Option<std::collections::BTreeMap<std::string::String, zeroize::Zeroizing<std::string::String>>> = None;
                 let mut value_creation_timestamp: Option<crate::apimachinery::pkg::apis::meta::v1::Time> = None;
                 let mut value_deletion_grace_period_seconds: Option<i64> = None;
                 let mut value_deletion_timestamp: Option<crate::apimachinery::pkg::apis::meta::v1::Time> = None;
@@ -201,7 +215,10 @@ impl<'de> crate::serde::Deserialize<'de> for ObjectMeta {
                 }
 
                 Ok(ObjectMeta {
+                    #[cfg(not(feature = "zeroize"))]
                     annotations: value_annotations,
+                    #[cfg(feature = "zeroize")]
+                    annotations: value_annotations.map(|values| values.into_iter().map(|(key, mut value)| (key, core::mem::take(&mut *value))).collect()),
                     creation_timestamp: value_creation_timestamp,
                     deletion_grace_period_seconds: value_deletion_grace_period_seconds,
                     deletion_timestamp: value_deletion_timestamp,

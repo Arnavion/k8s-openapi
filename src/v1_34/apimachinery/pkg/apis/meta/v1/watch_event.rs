@@ -102,7 +102,10 @@ impl<'de, T> crate::serde::Deserialize<'de> for WatchEvent<T> where T: crate::se
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error> where A: crate::serde::de::MapAccess<'de> {
                 let mut value_type: Option<WatchEventType> = None;
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_object: Option<crate::serde_json::Value> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_object: Option<crate::WatchBuffer> = None;
 
                 while let Some(key) = crate::serde::de::MapAccess::next_key::<Field>(&mut map)? {
                     match key {
@@ -133,7 +136,11 @@ impl<'de, T> crate::serde::Deserialize<'de> for WatchEvent<T> where T: crate::se
                         }
                     },
                     WatchEventType::Error => {
-                        if value_object.as_object().is_some_and(|object| object.get("kind").is_some_and(|kind| kind == "Status")) {
+                        #[cfg(not(feature = "zeroize"))]
+                        let is_status = value_object.as_object().is_some_and(|object| object.get("kind").is_some_and(|kind| kind == "Status"));
+                        #[cfg(feature = "zeroize")]
+                        let is_status = value_object.is_status();
+                        if is_status {
                             WatchEvent::ErrorStatus(crate::serde::Deserialize::deserialize(value_object).map_err(crate::serde::de::Error::custom)?)
                         }
                         else {
