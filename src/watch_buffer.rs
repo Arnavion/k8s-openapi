@@ -4,7 +4,7 @@
 const NUMBER: &str = "$serde_json::private::Number";
 const RAW_VALUE: &str = "$serde_json::private::RawValue";
 
-/// A JSON value whose strings are zeroized on drop, and whose deserialization errors do not reveal secrets.
+/// A JSON value whose heap memory is zeroized on drop, and whose deserialization errors do not reveal secrets.
 pub(crate) struct WatchBuffer {
     content: Content,
     scope: Scope,
@@ -14,19 +14,60 @@ pub(crate) struct WatchBuffer {
 enum Content {
     Null,
     Bool(bool),
-    Number(Number),
+    // Boxed so that moving the value does not leave copies of the number in the stack.
+    Number(std::boxed::Box<Number>),
     String(zeroize::Zeroizing<std::string::String>),
-    Array(std::vec::Vec<Self>),
-    Object(std::vec::Vec<(std::string::String, Self)>),
+    Array(Items<Self>),
+    Object(Items<(std::string::String, Self)>),
 }
 
-/// A JSON number. Unlike `serde_json::Number`, it never holds a string that is not zeroized.
+impl Content {
+    // The items must be taken one by one, because `Vec::into_iter` releases the buffer without zeroizing it.
+    fn take(&mut self) -> Self {
+        core::mem::replace(self, Self::Null)
+    }
+}
+
+/// A list whose buffer is zeroized before it is released, including the bytes that are not used by the items.
+struct Items<T>(std::vec::Vec<T>);
+
+impl<T> Items<T> {
+    // `Vec::push` must not be used directly, because it may release the previous buffer without zeroizing it.
+    fn push(&mut self, item: T) {
+        if self.0.len() == self.0.capacity() {
+            let mut items = Self(std::vec::Vec::with_capacity(core::cmp::max(4, self.0.len() * 2)));
+            items.0.append(&mut self.0);
+            *self = items;
+        }
+        self.0.push(item);
+    }
+}
+
+impl<T> Drop for Items<T> {
+    fn drop(&mut self) {
+        self.0.clear();
+        zeroize::Zeroize::zeroize(self.0.spare_capacity_mut());
+    }
+}
+
+/// A JSON number. Unlike `serde_json::Number`, it is zeroized on drop.
 enum Number {
     Unsigned(u64),
     Signed(i64),
     Float(f64),
     // Used only when the `arbitrary_precision` feature of `serde_json` is enabled.
     Text(zeroize::Zeroizing<std::string::String>),
+}
+
+impl Drop for Number {
+    fn drop(&mut self) {
+        match self {
+            Self::Unsigned(value) => zeroize::Zeroize::zeroize(value),
+            Self::Signed(value) => zeroize::Zeroize::zeroize(value),
+            Self::Float(value) => zeroize::Zeroize::zeroize(value),
+            Self::Text(value) => zeroize::Zeroize::zeroize(value),
+        }
+    }
 }
 
 impl TryFrom<&Number> for serde_json::Number {
@@ -74,7 +115,7 @@ impl WatchBuffer {
     /// Whether this is an object of the `Status` kind.
     pub(crate) fn is_status(&self) -> bool {
         let Content::Object(fields) = &self.content else { return false; };
-        fields.iter().any(|(key, value)| key == "kind" && matches!(value, Content::String(kind) if **kind == "Status"))
+        fields.0.iter().any(|(key, value)| key == "kind" && matches!(value, Content::String(kind) if **kind == "Status"))
     }
 
     fn invalid_type(&self, expected: &dyn serde::de::Expected) -> serde_json::Error {
@@ -122,10 +163,11 @@ impl TryFrom<Content> for serde_json::Value {
         Ok(match content {
             Content::Null => Self::Null,
             Content::Bool(value) => Self::Bool(value),
-            Content::Number(value) => Self::Number((&value).try_into()?),
+            Content::Number(value) => Self::Number((&*value).try_into()?),
             Content::String(mut value) => Self::String(core::mem::take(&mut *value)),
-            Content::Array(items) => Self::Array(items.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?),
-            Content::Object(fields) => Self::Object(fields.into_iter().map(|(key, value)| Ok((key, value.try_into()?))).collect::<Result<_, Self::Error>>()?),
+            Content::Array(mut items) => Self::Array(items.0.iter_mut().map(|item| item.take().try_into()).collect::<Result<_, _>>()?),
+            Content::Object(mut fields) =>
+                Self::Object(fields.0.iter_mut().map(|(key, value)| Ok((core::mem::take(key), value.take().try_into()?))).collect::<Result<_, Self::Error>>()?),
         })
     }
 }
@@ -167,15 +209,15 @@ impl<'de> serde::Deserialize<'de> for Content {
             }
 
             fn visit_i64<E>(self, v: i64) -> Result<Self::Value, E> where E: serde::de::Error {
-                Ok(Content::Number(Number::Signed(v)))
+                Ok(Content::Number(std::boxed::Box::new(Number::Signed(v))))
             }
 
             fn visit_u64<E>(self, v: u64) -> Result<Self::Value, E> where E: serde::de::Error {
-                Ok(Content::Number(Number::Unsigned(v)))
+                Ok(Content::Number(std::boxed::Box::new(Number::Unsigned(v))))
             }
 
             fn visit_f64<E>(self, v: f64) -> Result<Self::Value, E> where E: serde::de::Error {
-                Ok(if v.is_finite() { Content::Number(Number::Float(v)) } else { Content::Null })
+                Ok(if v.is_finite() { Content::Number(std::boxed::Box::new(Number::Float(v))) } else { Content::Null })
             }
 
             fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> where E: serde::de::Error {
@@ -187,7 +229,7 @@ impl<'de> serde::Deserialize<'de> for Content {
             }
 
             fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error> where A: serde::de::SeqAccess<'de> {
-                let mut items = std::vec::Vec::new();
+                let mut items = Items(Default::default());
                 while let Some(item) = serde::de::SeqAccess::next_element(&mut seq)? {
                     items.push(item);
                 }
@@ -195,20 +237,20 @@ impl<'de> serde::Deserialize<'de> for Content {
             }
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error> where A: serde::de::MapAccess<'de> {
-                let mut fields: std::vec::Vec<(std::string::String, Content)> = Default::default();
+                let mut fields: Items<(std::string::String, Content)> = Items(Default::default());
                 let mut positions: std::collections::BTreeMap<std::string::String, usize> = Default::default();
 
                 while let Some(key) = serde::de::MapAccess::next_key::<std::string::String>(&mut map)? {
-                    if fields.is_empty() && key == NUMBER {
-                        return Ok(Content::Number(Number::Text(serde::de::MapAccess::next_value(&mut map)?)));
+                    if fields.0.is_empty() && key == NUMBER {
+                        return Ok(Content::Number(std::boxed::Box::new(Number::Text(serde::de::MapAccess::next_value(&mut map)?))));
                     }
 
                     let value = serde::de::MapAccess::next_value(&mut map)?;
                     if let Some(&position) = positions.get(&key) {
-                        fields[position].1 = value;
+                        fields.0[position].1 = value;
                     }
                     else {
-                        positions.insert(key.clone(), fields.len());
+                        positions.insert(key.clone(), fields.0.len());
                         fields.push((key, value));
                     }
                 }
@@ -229,23 +271,23 @@ impl serde::de::IntoDeserializer<'_, serde_json::Error> for WatchBuffer {
     }
 }
 
-fn visit_array<'de, V>(items: std::vec::Vec<Content>, scope: Scope, visitor: V) -> Result<V::Value, serde_json::Error> where V: serde::de::Visitor<'de> {
-    let len = items.len();
-    let mut items = serde::de::value::SeqDeserializer::new(items.into_iter().map(|content| WatchBuffer { content, scope }));
+fn visit_array<'de, V>(mut items: Items<Content>, scope: Scope, visitor: V) -> Result<V::Value, serde_json::Error> where V: serde::de::Visitor<'de> {
+    let len = items.0.len();
+    let mut items = serde::de::value::SeqDeserializer::new(items.0.iter_mut().map(|content| WatchBuffer { content: content.take(), scope }));
     let value = visitor.visit_seq(&mut items)?;
     items.end().map_err(|_: serde_json::Error| serde::de::Error::invalid_length(len, &"fewer elements in array"))?;
     Ok(value)
 }
 
 fn visit_object<'de, V>(
-    fields: std::vec::Vec<(std::string::String, Content)>,
+    mut fields: Items<(std::string::String, Content)>,
     scope: impl Fn(&str) -> Scope,
     visitor: V,
 ) -> Result<V::Value, serde_json::Error> where V: serde::de::Visitor<'de> {
-    let len = fields.len();
-    let mut fields = serde::de::value::MapDeserializer::new(fields.into_iter().map(|(key, content)| {
-        let scope = scope(&key);
-        (Key(key), WatchBuffer { content, scope })
+    let len = fields.0.len();
+    let mut fields = serde::de::value::MapDeserializer::new(fields.0.iter_mut().map(|(key, content)| {
+        let scope = scope(key);
+        (Key(core::mem::take(key)), WatchBuffer { content: content.take(), scope })
     }));
     let value = visitor.visit_map(&mut fields)?;
     fields.end().map_err(|_: serde_json::Error| serde::de::Error::invalid_length(len, &"fewer elements in map"))?;
@@ -272,7 +314,7 @@ macro_rules! deserialize_number {
         $(
             fn $method<V>(self, visitor: V) -> Result<V::Value, Self::Error> where V: serde::de::Visitor<'de> {
                 if let Content::Number(value) = &self.content {
-                    serde_json::Number::try_from(value)?.$method(visitor)
+                    serde_json::Number::try_from(&**value)?.$method(visitor)
                 }
                 else {
                     Err(self.invalid_type(&visitor))
@@ -290,7 +332,7 @@ impl<'de> serde::Deserializer<'de> for WatchBuffer {
         match self.content {
             Content::Null => visitor.visit_unit(),
             Content::Bool(value) => visitor.visit_bool(value),
-            Content::Number(value) => serde_json::Number::try_from(&value)?.deserialize_any(visitor),
+            Content::Number(value) => serde_json::Number::try_from(&*value)?.deserialize_any(visitor),
             // The visitor must not take ownership of the string, because it may drop the string without zeroizing it.
             Content::String(value) => visitor.visit_str(&value),
             Content::Array(items) => visit_array(items, scope, visitor),
@@ -369,8 +411,8 @@ impl<'de> serde::Deserializer<'de> for WatchBuffer {
         let scope = self.scope.nested();
         match self.content {
             Content::String(value) => visitor.visit_enum(serde::de::value::StrDeserializer::new(&value)),
-            Content::Object(fields) if fields.len() == 1 => {
-                let fields = fields.into_iter().map(|(key, content)| (Key(key), WatchBuffer { content, scope }));
+            Content::Object(mut fields) if fields.0.len() == 1 => {
+                let fields = fields.0.iter_mut().map(|(key, content)| (Key(core::mem::take(key)), WatchBuffer { content: content.take(), scope }));
                 visitor.visit_enum(serde::de::value::MapAccessDeserializer::new(serde::de::value::MapDeserializer::new(fields)))
             },
             Content::Object(_) => Err(serde::de::Error::invalid_value(serde::de::Unexpected::Map, &"map with a single key")),

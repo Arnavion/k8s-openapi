@@ -18,12 +18,21 @@ const SECRET_TEXT: &str = "S3CR3T";
 const SECRET_BASE64: &str = "UzNDUjNU";
 const SECRET_NUMBER: u64 = 7_331_337_733_133;
 
-/// All forms of the secrets that must not be found in the released memory.
-const SECRETS: [&[u8]; 4] = [
+/// All forms of the secrets that must not be found in the released buffers.
+const HEAP_SECRETS: &[&[u8]] = &[
     SECRET_TEXT.as_bytes(),
     SECRET_BASE64.as_bytes(),
     b"7331337733133",
     &SECRET_NUMBER.to_ne_bytes(),
+];
+
+/// The forms of the secrets that must not be found in the stack.
+///
+/// The binary form of the number is not included, because `serde_json` itself leaves it in the stack.
+const STACK_SECRETS: &[&[u8]] = &[
+    SECRET_TEXT.as_bytes(),
+    SECRET_BASE64.as_bytes(),
+    b"7331337733133",
 ];
 
 /// The size of the checked stack area.
@@ -47,7 +56,7 @@ unsafe impl std::alloc::GlobalAlloc for Detector {
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
         // Safety: Safe because the caller guarantees that the buffer was allocated with this layout and is not released yet.
-        if unsafe { count_secrets(ptr, layout.size()) } > 0 {
+        if unsafe { count_secrets(HEAP_SECRETS, ptr, layout.size()) } > 0 {
             LEAKED_BUFFERS.set(LEAKED_BUFFERS.get() + 1);
         }
 
@@ -62,12 +71,12 @@ static DETECTOR: Detector = Detector;
 /// Counts secrets in the memory.
 ///
 /// Safety: The caller must guarantee that `len` bytes starting from `ptr` belong to one allocation and can be read.
-unsafe fn count_secrets(ptr: *const u8, len: usize) -> usize {
+unsafe fn count_secrets(secrets: &[&[u8]], ptr: *const u8, len: usize) -> usize {
     // Safety: Safe because the index is always less than `len`.
     let byte = |i: usize| unsafe { ptr.add(i).read_volatile() };
 
     (0..len)
-        .filter(|&start| SECRETS.iter().any(|secret| start + secret.len() <= len && secret.iter().enumerate().all(|(i, &expected)| byte(start + i) == expected)))
+        .filter(|&start| secrets.iter().any(|secret| start + secret.len() <= len && secret.iter().enumerate().all(|(i, &expected)| byte(start + i) == expected)))
         .count()
 }
 
@@ -79,7 +88,7 @@ fn take_stack_secrets() -> usize {
     let ptr = std::hint::black_box(area.as_mut_ptr().cast::<u8>());
 
     // Safety: Safe because the pointer refers to the local area of the same size.
-    let count = unsafe { count_secrets(ptr, STACK_SIZE) };
+    let count = unsafe { count_secrets(STACK_SECRETS, ptr, STACK_SIZE) };
     for i in 0..STACK_SIZE {
         // Safety: Safe because the index is less than the size of the local area.
         unsafe { ptr.add(i).write_volatile(0); }
@@ -166,10 +175,12 @@ fn check_merge<T>(current: &str, new: &str) where T: DeepMerge + serde::de::Dese
 
 #[test]
 fn detector_finds_secrets() {
-    for secret in SECRETS {
+    for secret in HEAP_SECRETS {
         let ((), leaked_buffers, _) = measure(|| drop(std::hint::black_box(secret.to_vec())));
         assert_eq!(leaked_buffers, 1, "the detector should find {secret:?} in the heap");
+    }
 
+    for secret in STACK_SECRETS {
         let ((), _, stack_secrets) = measure(|| {
             let mut local = [0_u8; 64];
             local[..secret.len()].copy_from_slice(secret);
@@ -276,7 +287,7 @@ fn watch_event_errors_have_no_secrets() {
         let template = format!(r#"{{"type":"ADDED","object":{object}}}"#);
         let err = check_failure::<WatchEvent<T>>(&template).to_string();
         // Safety: Safe because the pointer and the length belong to the same string.
-        let secrets = unsafe { count_secrets(err.as_ptr(), err.len()) };
+        let secrets = unsafe { count_secrets(HEAP_SECRETS, err.as_ptr(), err.len()) };
         assert_eq!(secrets, 0, "the error for {template} should not contain secrets: {err}");
     }
 
