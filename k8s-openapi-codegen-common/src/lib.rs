@@ -473,6 +473,7 @@ pub fn run(
                     Default::default(),
                     &template_properties,
                     map_namespace,
+                    templates::impl_zeroize::secret_fields(definition_path),
                 )?;
             }
 
@@ -672,6 +673,7 @@ pub fn run(
                     template_generics,
                     &template_properties,
                     map_namespace,
+                    &[],
                 )?;
             }
 

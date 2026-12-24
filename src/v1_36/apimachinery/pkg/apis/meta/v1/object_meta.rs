@@ -66,6 +66,8 @@ pub struct ObjectMeta {
 impl crate::DeepMerge for ObjectMeta {
     fn merge_from(&mut self, other: Self) {
         crate::merge_strategies::map::granular(&mut self.annotations, other.annotations, |current_item, other_item| {
+            #[cfg(feature = "zeroize")]
+            zeroize::Zeroize::zeroize(current_item);
             crate::DeepMerge::merge_from(current_item, other_item);
         });
         crate::DeepMerge::merge_from(&mut self.creation_timestamp, other.creation_timestamp);

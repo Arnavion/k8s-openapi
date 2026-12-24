@@ -11,9 +11,13 @@ pub struct TokenReviewSpec {
 }
 
 impl crate::DeepMerge for TokenReviewSpec {
-    fn merge_from(&mut self, other: Self) {
-        crate::merge_strategies::list::atomic(&mut self.audiences, other.audiences);
-        crate::DeepMerge::merge_from(&mut self.token, other.token);
+    fn merge_from(&mut self, mut other: Self) {
+        crate::merge_strategies::list::atomic(&mut self.audiences, core::mem::take(&mut other.audiences));
+        #[cfg(feature = "zeroize")]
+        if other.token.is_some() {
+            zeroize::Zeroize::zeroize(&mut self.token);
+        }
+        crate::DeepMerge::merge_from(&mut self.token, core::mem::take(&mut other.token));
     }
 }
 

@@ -45,16 +45,20 @@ impl crate::Metadata for Secret {
 }
 
 impl crate::DeepMerge for Secret {
-    fn merge_from(&mut self, other: Self) {
-        crate::merge_strategies::map::granular(&mut self.data, other.data, |current_item, other_item| {
+    fn merge_from(&mut self, mut other: Self) {
+        crate::merge_strategies::map::granular(&mut self.data, core::mem::take(&mut other.data), |current_item, other_item| {
+            #[cfg(feature = "zeroize")]
+            zeroize::Zeroize::zeroize(current_item);
             crate::DeepMerge::merge_from(current_item, other_item);
         });
-        crate::DeepMerge::merge_from(&mut self.immutable, other.immutable);
-        crate::DeepMerge::merge_from(&mut self.metadata, other.metadata);
-        crate::merge_strategies::map::granular(&mut self.string_data, other.string_data, |current_item, other_item| {
+        crate::DeepMerge::merge_from(&mut self.immutable, core::mem::take(&mut other.immutable));
+        crate::DeepMerge::merge_from(&mut self.metadata, core::mem::take(&mut other.metadata));
+        crate::merge_strategies::map::granular(&mut self.string_data, core::mem::take(&mut other.string_data), |current_item, other_item| {
+            #[cfg(feature = "zeroize")]
+            zeroize::Zeroize::zeroize(current_item);
             crate::DeepMerge::merge_from(current_item, other_item);
         });
-        crate::DeepMerge::merge_from(&mut self.type_, other.type_);
+        crate::DeepMerge::merge_from(&mut self.type_, core::mem::take(&mut other.type_));
     }
 }
 

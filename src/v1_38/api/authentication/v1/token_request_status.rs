@@ -11,9 +11,13 @@ pub struct TokenRequestStatus {
 }
 
 impl crate::DeepMerge for TokenRequestStatus {
-    fn merge_from(&mut self, other: Self) {
-        crate::DeepMerge::merge_from(&mut self.expiration_timestamp, other.expiration_timestamp);
-        crate::DeepMerge::merge_from(&mut self.token, other.token);
+    fn merge_from(&mut self, mut other: Self) {
+        crate::DeepMerge::merge_from(&mut self.expiration_timestamp, core::mem::take(&mut other.expiration_timestamp));
+        #[cfg(feature = "zeroize")]
+        if other.token.is_some() {
+            zeroize::Zeroize::zeroize(&mut self.token);
+        }
+        crate::DeepMerge::merge_from(&mut self.token, core::mem::take(&mut other.token));
     }
 }
 

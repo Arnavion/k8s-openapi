@@ -12,6 +12,8 @@ pub(crate) mod impl_schema;
 
 pub(crate) mod impl_serialize;
 
+pub(crate) mod impl_zeroize;
+
 pub(crate) mod int_or_string;
 
 pub(crate) mod json_schema_props_or;
