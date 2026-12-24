@@ -96,6 +96,15 @@ impl crate::DeepMerge for ObjectMeta {
     }
 }
 
+#[cfg(feature = "zeroize")]
+impl zeroize::Zeroize for ObjectMeta {
+    fn zeroize(&mut self) {
+        for value in self.annotations.iter_mut().flat_map(std::collections::BTreeMap::values_mut) {
+            zeroize::Zeroize::zeroize(value);
+        }
+    }
+}
+
 impl<'de> crate::serde::Deserialize<'de> for ObjectMeta {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error> where D: crate::serde::Deserializer<'de> {
         #[allow(non_camel_case_types)]

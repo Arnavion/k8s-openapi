@@ -19,6 +19,13 @@ impl crate::DeepMerge for TokenRequestStatus {
     }
 }
 
+#[cfg(feature = "zeroize")]
+impl Drop for TokenRequestStatus {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.token);
+    }
+}
+
 impl<'de> crate::serde::Deserialize<'de> for TokenRequestStatus {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error> where D: crate::serde::Deserializer<'de> {
         #[allow(non_camel_case_types)]

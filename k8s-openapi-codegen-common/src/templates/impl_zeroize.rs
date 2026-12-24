@@ -1,4 +1,4 @@
-//! The registry of the fields that may hold secrets.
+//! The registry of the fields that may hold secrets, and the impls that zeroize them.
 
 /// The fields that may hold secrets, for a type given by its full definition path.
 pub(crate) fn secret_fields(definition_path: &str) -> &'static [&'static str] {
@@ -11,7 +11,7 @@ pub(crate) fn secret_fields(definition_path: &str) -> &'static [&'static str] {
     }
 }
 
-/// Whether the fields of the type must not be moved out, so that the type can implement `Drop`.
+/// Whether the type zeroizes its secrets on drop.
 pub(crate) fn has_drop(type_name: &str, secret_fields: &[&str]) -> bool {
     // `ObjectMeta` belongs to every resource, so its fields must stay movable.
     !secret_fields.is_empty() && type_name != "ObjectMeta"
@@ -32,6 +32,45 @@ impl SecretKind {
             _ => Self::Scalar,
         }
     }
+}
+
+pub(crate) fn generate(
+    mut writer: impl std::io::Write,
+    type_name: &str,
+    fields: &[super::Property<'_>],
+    secret_fields: &[&str],
+) -> Result<(), crate::Error> {
+    use std::fmt::Write;
+
+    if secret_fields.is_empty() {
+        return Ok(());
+    }
+
+    let (trait_name, method_name) = if has_drop(type_name, secret_fields) { ("Drop", "drop") } else { ("zeroize::Zeroize", "zeroize") };
+
+    let mut zeroize_body = String::new();
+    for field in fields.iter().filter(|field| secret_fields.contains(&&*field.field_name)) {
+        let field_name = &field.field_name;
+        if let SecretKind::Map = SecretKind::of(field) {
+            writeln!(zeroize_body, "        for value in self.{field_name}.iter_mut().flat_map(std::collections::BTreeMap::values_mut) {{")?;
+            writeln!(zeroize_body, "            zeroize::Zeroize::zeroize(value);")?;
+            writeln!(zeroize_body, "        }}")?;
+        }
+        else {
+            writeln!(zeroize_body, "        zeroize::Zeroize::zeroize(&mut self.{field_name});")?;
+        }
+    }
+
+    writeln!(
+        writer,
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/templates/impl_zeroize.rs")),
+        type_name = type_name,
+        trait_name = trait_name,
+        method_name = method_name,
+        zeroize_body = zeroize_body,
+    )?;
+
+    Ok(())
 }
 
 #[cfg(test)]

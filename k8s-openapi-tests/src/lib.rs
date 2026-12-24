@@ -506,6 +506,8 @@ mod pod;
 
 mod resource;
 
+mod secrets;
+
 mod special_idents;
 
 mod time;

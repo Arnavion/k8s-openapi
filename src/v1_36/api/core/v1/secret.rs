@@ -62,6 +62,19 @@ impl crate::DeepMerge for Secret {
     }
 }
 
+#[cfg(feature = "zeroize")]
+impl Drop for Secret {
+    fn drop(&mut self) {
+        for value in self.data.iter_mut().flat_map(std::collections::BTreeMap::values_mut) {
+            zeroize::Zeroize::zeroize(value);
+        }
+        zeroize::Zeroize::zeroize(&mut self.metadata);
+        for value in self.string_data.iter_mut().flat_map(std::collections::BTreeMap::values_mut) {
+            zeroize::Zeroize::zeroize(value);
+        }
+    }
+}
+
 impl<'de> crate::serde::Deserialize<'de> for Secret {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error> where D: crate::serde::Deserializer<'de> {
         #[allow(non_camel_case_types)]

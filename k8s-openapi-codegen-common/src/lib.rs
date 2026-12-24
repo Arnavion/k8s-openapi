@@ -466,6 +466,8 @@ pub fn run(
                 )?;
             }
 
+            let secret_fields = templates::impl_zeroize::secret_fields(definition_path);
+
             if definition.impl_deep_merge {
                 templates::struct_deep_merge::generate(
                     &mut out,
@@ -473,9 +475,16 @@ pub fn run(
                     Default::default(),
                     &template_properties,
                     map_namespace,
-                    templates::impl_zeroize::secret_fields(definition_path),
+                    secret_fields,
                 )?;
             }
+
+            templates::impl_zeroize::generate(
+                &mut out,
+                type_name,
+                &template_properties,
+                secret_fields,
+            )?;
 
             templates::impl_deserialize::generate(
                 &mut out,
