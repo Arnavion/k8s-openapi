@@ -59,7 +59,7 @@ test_v1_35 = ["k8s-openapi/v1_35"]
 test_v1_36 = ["k8s-openapi/v1_36"]
 test_v1_37 = ["k8s-openapi/v1_37"]
 test_v1_38 = ["k8s-openapi/v1_38"]
-zeroize = ["dep:zeroize", "k8s-openapi/zeroize"]
+zeroize = ["dep:zeroize", "k8s-openapi/zeroize", "serde_json/raw_value"]
 
 [lints]
 workspace = true
