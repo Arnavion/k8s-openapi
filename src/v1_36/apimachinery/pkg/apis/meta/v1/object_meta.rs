@@ -174,7 +174,10 @@ impl<'de> crate::serde::Deserialize<'de> for ObjectMeta {
             }
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error> where A: crate::serde::de::MapAccess<'de> {
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_annotations: Option<std::collections::BTreeMap<std::string::String, std::string::String>> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_annotations: Option<std::collections::BTreeMap<std::string::String, zeroize::Zeroizing<std::string::String>>> = None;
                 let mut value_creation_timestamp: Option<crate::apimachinery::pkg::apis::meta::v1::Time> = None;
                 let mut value_deletion_grace_period_seconds: Option<i64> = None;
                 let mut value_deletion_timestamp: Option<crate::apimachinery::pkg::apis::meta::v1::Time> = None;
@@ -212,7 +215,10 @@ impl<'de> crate::serde::Deserialize<'de> for ObjectMeta {
                 }
 
                 Ok(ObjectMeta {
+                    #[cfg(not(feature = "zeroize"))]
                     annotations: value_annotations,
+                    #[cfg(feature = "zeroize")]
+                    annotations: value_annotations.map(|values| values.into_iter().map(|(key, mut value)| (key, core::mem::take(&mut *value))).collect()),
                     creation_timestamp: value_creation_timestamp,
                     deletion_grace_period_seconds: value_deletion_grace_period_seconds,
                     deletion_timestamp: value_deletion_timestamp,

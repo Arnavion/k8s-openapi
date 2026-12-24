@@ -128,10 +128,19 @@ impl<'de> crate::serde::Deserialize<'de> for Secret {
             }
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error> where A: crate::serde::de::MapAccess<'de> {
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_data: Option<std::collections::BTreeMap<std::string::String, crate::ByteString>> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_data: Option<std::collections::BTreeMap<std::string::String, zeroize::Zeroizing<crate::ByteString>>> = None;
                 let mut value_immutable: Option<bool> = None;
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_metadata: Option<crate::apimachinery::pkg::apis::meta::v1::ObjectMeta> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_metadata: Option<zeroize::Zeroizing<crate::apimachinery::pkg::apis::meta::v1::ObjectMeta>> = None;
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_string_data: Option<std::collections::BTreeMap<std::string::String, std::string::String>> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_string_data: Option<std::collections::BTreeMap<std::string::String, zeroize::Zeroizing<std::string::String>>> = None;
                 let mut value_type_: Option<std::string::String> = None;
 
                 while let Some(key) = crate::serde::de::MapAccess::next_key::<Field>(&mut map)? {
@@ -158,10 +167,19 @@ impl<'de> crate::serde::Deserialize<'de> for Secret {
                 }
 
                 Ok(Secret {
+                    #[cfg(not(feature = "zeroize"))]
                     data: value_data,
+                    #[cfg(feature = "zeroize")]
+                    data: value_data.map(|values| values.into_iter().map(|(key, mut value)| (key, core::mem::take(&mut *value))).collect()),
                     immutable: value_immutable,
+                    #[cfg(not(feature = "zeroize"))]
                     metadata: value_metadata.unwrap_or_default(),
+                    #[cfg(feature = "zeroize")]
+                    metadata: value_metadata.map(|mut value| core::mem::take(&mut *value)).unwrap_or_default(),
+                    #[cfg(not(feature = "zeroize"))]
                     string_data: value_string_data,
+                    #[cfg(feature = "zeroize")]
+                    string_data: value_string_data.map(|values| values.into_iter().map(|(key, mut value)| (key, core::mem::take(&mut *value))).collect()),
                     type_: value_type_,
                 })
             }

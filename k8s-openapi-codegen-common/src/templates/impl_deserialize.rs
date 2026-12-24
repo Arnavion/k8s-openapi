@@ -5,6 +5,7 @@ pub(crate) fn generate(
     fields: &[super::Property<'_>],
     map_namespace: &impl crate::MapNamespace,
     resource_metadata: Option<&super::ResourceMetadata<'_>>,
+    secret_fields: &[&str],
 ) -> Result<(), crate::Error> {
     use std::fmt::Write;
 
@@ -60,7 +61,9 @@ pub(crate) fn generate(
         writeln!(field_name_list, r#"                "apiVersion","#)?;
         writeln!(field_name_list, r#"                "kind","#)?;
     }
-    for super::Property { name, field_name, field_type_name, required, is_flattened, .. } in fields {
+    for field in fields {
+        let super::Property { name, field_name, field_type_name, required, is_flattened, .. } = field;
+
         if *is_flattened {
             if flattened_field.is_some() {
                 return Err(format!("{type_name} has two flattened fields").into());
@@ -75,6 +78,56 @@ pub(crate) fn generate(
             writeln!(fields_string, "            Key_{field_name},")?;
 
             writeln!(str_to_field_match_arms, r#"                            {name:?} => Field::Key_{field_name},"#)?;
+
+            // Secrets that have already been read must not stay in memory when they are overwritten by a duplicate or when a later field is invalid.
+            if secret_fields.contains(&&**field_name) {
+                let (plain_type, unwrap) = match required {
+                    super::PropertyRequired::Optional => (field_type_name.clone(), ""),
+                    _ => (format!("Option<{field_type_name}>"), ".unwrap_or_default()"),
+                };
+                let inner_type =
+                    plain_type
+                    .strip_prefix("Option<")
+                    .and_then(|ty| ty.strip_suffix('>'))
+                    .ok_or_else(|| format!("{type_name}::{field_name} has unexpected type {plain_type}"))?;
+
+                let (zeroizing_type, take) = match super::impl_zeroize::SecretKind::of(field) {
+                    super::impl_zeroize::SecretKind::Map => {
+                        let (map_and_key, value) =
+                            inner_type
+                            .strip_suffix('>')
+                            .and_then(|ty| ty.split_once(", "))
+                            .ok_or_else(|| format!("{type_name}::{field_name} has unexpected type {plain_type}"))?;
+                        (
+                            format!("Option<{map_and_key}, zeroize::Zeroizing<{value}>>>"),
+                            "|values| values.into_iter().map(|(key, mut value)| (key, core::mem::take(&mut *value))).collect()",
+                        )
+                    },
+
+                    super::impl_zeroize::SecretKind::Scalar |
+                    super::impl_zeroize::SecretKind::Struct => (
+                        format!("Option<zeroize::Zeroizing<{inner_type}>>"),
+                        "|mut value| core::mem::take(&mut *value)",
+                    ),
+                };
+
+                writeln!(field_value_defs, r#"                #[cfg(not(feature = "zeroize"))]"#)?;
+                writeln!(field_value_defs, "                let mut value_{field_name}: {plain_type} = None;")?;
+                writeln!(field_value_defs, r#"                #[cfg(feature = "zeroize")]"#)?;
+                writeln!(field_value_defs, "                let mut value_{field_name}: {zeroizing_type} = None;")?;
+
+                writeln!(field_value_match_arms,
+                    "                        Field::Key_{field_name} => value_{field_name} = {local}serde::de::MapAccess::next_value(&mut map)?,")?;
+
+                writeln!(field_value_assignment, r#"                    #[cfg(not(feature = "zeroize"))]"#)?;
+                writeln!(field_value_assignment, "                    {field_name}: value_{field_name}{unwrap},")?;
+                writeln!(field_value_assignment, r#"                    #[cfg(feature = "zeroize")]"#)?;
+                writeln!(field_value_assignment, "                    {field_name}: value_{field_name}.map({take}){unwrap},")?;
+
+                writeln!(field_name_list, "                {name:?},")?;
+
+                continue;
+            }
 
             match required {
                 super::PropertyRequired::Required { is_default } => {

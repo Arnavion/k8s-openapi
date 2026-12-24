@@ -70,7 +70,10 @@ impl<'de> crate::serde::Deserialize<'de> for TokenRequestStatus {
 
             fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error> where A: crate::serde::de::MapAccess<'de> {
                 let mut value_expiration_timestamp: Option<crate::apimachinery::pkg::apis::meta::v1::Time> = None;
+                #[cfg(not(feature = "zeroize"))]
                 let mut value_token: Option<std::string::String> = None;
+                #[cfg(feature = "zeroize")]
+                let mut value_token: Option<zeroize::Zeroizing<std::string::String>> = None;
 
                 while let Some(key) = crate::serde::de::MapAccess::next_key::<Field>(&mut map)? {
                     match key {
@@ -82,7 +85,10 @@ impl<'de> crate::serde::Deserialize<'de> for TokenRequestStatus {
 
                 Ok(TokenRequestStatus {
                     expiration_timestamp: value_expiration_timestamp.ok_or_else(|| crate::serde::de::Error::missing_field("expirationTimestamp"))?,
+                    #[cfg(not(feature = "zeroize"))]
                     token: value_token.unwrap_or_default(),
+                    #[cfg(feature = "zeroize")]
+                    token: value_token.map(|mut value| core::mem::take(&mut *value)).unwrap_or_default(),
                 })
             }
         }

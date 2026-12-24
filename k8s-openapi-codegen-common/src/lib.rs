@@ -493,6 +493,7 @@ pub fn run(
                 &template_properties,
                 map_namespace,
                 template_resource_metadata.as_ref(),
+                secret_fields,
             )?;
 
             templates::impl_serialize::generate(
@@ -700,6 +701,7 @@ pub fn run(
                     &template_properties,
                     map_namespace,
                     Some(&template_resource_metadata),
+                    &[],
                 )?;
             }
 
